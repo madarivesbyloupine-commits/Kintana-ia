@@ -1,0 +1,6 @@
+{
+  "name": "Kintana AI",
+  "description": "Plateforme IA tout-en-un : chat multi-styles (ChatGPT, Claude, Grok), studio de création vidéo, générateur d'applications web et paiements MVola, Airtel Money, Orange Money, Carte Bancaire et PayPal.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

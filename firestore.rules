@@ -1,0 +1,635 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'asaenligne1640@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 40 && slug.matches('^[a-z0-9][a-z0-9-]*[a-z0-9]$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 120 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'username',
+          'role',
+          'planId',
+          'planName',
+          'credits',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'username',
+          'role',
+          'planId',
+          'planName',
+          'credits',
+          'freeDiscussionsUsed',
+          'freeWindowStartedAtMs',
+          'preferredLanguage',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        (data.role == 'user' || (data.role == 'admin' && isAdmin())) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 40 && data.username.matches('^[a-z0-9][a-z0-9._-]*[a-z0-9]$') &&
+        data.planId in ['free', 'discovery', 'starter', 'pro', 'studio'] &&
+        data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 40 &&
+        data.credits is int && data.credits >= 0 && data.credits <= 20000 &&
+        (!('freeDiscussionsUsed' in data) || (data.freeDiscussionsUsed is int && data.freeDiscussionsUsed >= 0 && data.freeDiscussionsUsed <= 1000)) &&
+        (!('freeWindowStartedAtMs' in data) || (data.freeWindowStartedAtMs is int && data.freeWindowStartedAtMs >= 0 && data.freeWindowStartedAtMs <= 4102444800000)) &&
+        (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() <= 10)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerUid',
+          'email',
+          'phone',
+          'phoneAccessAccepted',
+          'mvolaConsentAccepted',
+          'consentAcceptedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerUid == userId &&
+        isValidEmail(data.email) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+        (!('phoneAccessAccepted' in data) || data.phoneAccessAccepted is bool) &&
+        (!('mvolaConsentAccepted' in data) || data.mvolaConsentAccepted is bool) &&
+        (!('consentAcceptedAtMs' in data) || (data.consentAcceptedAtMs is int && data.consentAcceptedAtMs >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConversationThread(data, userId, threadId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'title',
+          'persona',
+          'language',
+          'messages',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'title',
+          'persona',
+          'language',
+          'messages',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == threadId &&
+        data.ownerUid == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.persona in ['chatgpt', 'claude', 'grok'] &&
+        data.language is string && data.language.size() >= 2 && data.language.size() <= 12 &&
+        data.messages is list &&
+        data.messages.size() <= 80 &&
+        (data.messages.size() == 0 || data.messages[0] is map) &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppProject(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'appName',
+          'description',
+          'prompt',
+          'framework',
+          'files',
+          'previewHtml',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'appName',
+          'description',
+          'prompt',
+          'framework',
+          'files',
+          'previewHtml',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == projectId &&
+        data.ownerUid == userId &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+        data.framework in ['html-tailwind', 'react-cdn'] &&
+        data.files is list && data.files.size() >= 1 && data.files.size() <= 12 && data.files[0] is map &&
+        data.previewHtml is string && data.previewHtml.size() >= 20 && data.previewHtml.size() <= 300000 &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVideoProject(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'title',
+          'prompt',
+          'style',
+          'aspectRatio',
+          'totalDurationSec',
+          'scenes',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'title',
+          'prompt',
+          'style',
+          'aspectRatio',
+          'totalDurationSec',
+          'scenes',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == projectId &&
+        data.ownerUid == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2500 &&
+        data.style in ['cinematique', 'anime', 'minimaliste', 'documentaire'] &&
+        data.aspectRatio in ['16:9', '9:16'] &&
+        data.totalDurationSec is number && data.totalDurationSec >= 2 && data.totalDurationSec <= 120 &&
+        data.scenes is list && data.scenes.size() >= 1 && data.scenes.size() <= 8 && data.scenes[0] is map &&
+        data.updatedAtMs is int && data.updatedAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionOffer(data, offerId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'audience',
+          'priceMGA',
+          'priceEUR',
+          'creditsPerMonth',
+          'features',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'name',
+          'audience',
+          'priceMGA',
+          'priceEUR',
+          'creditsPerMonth',
+          'features',
+          'updatedAt'
+        ]) &&
+        data.id == offerId &&
+        data.id in ['discovery', 'starter', 'pro', 'studio'] &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.audience is string && data.audience.size() >= 2 && data.audience.size() <= 140 &&
+        data.priceMGA is int && data.priceMGA >= 1000 && data.priceMGA <= 10000000 &&
+        data.priceEUR is number && data.priceEUR >= 1 && data.priceEUR <= 2000 &&
+        data.creditsPerMonth is int && data.creditsPerMonth >= 10 && data.creditsPerMonth <= 20000 &&
+        data.features is list && data.features.size() >= 1 && data.features.size() <= 8 && data.features[0] is string &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedSite(data, slug) {
+      return data.keys().hasAll([
+          'slug',
+          'kintanaDomain',
+          'ownerUid',
+          'appName',
+          'previewHtml',
+          'isPrivateDomain',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug',
+          'kintanaDomain',
+          'customDomain',
+          'ownerUid',
+          'appName',
+          'description',
+          'previewHtml',
+          'isPrivateDomain',
+          'playPackageId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.slug == slug &&
+        data.kintanaDomain == (slug + '.kintana') &&
+        data.ownerUid == request.auth.uid &&
+        data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 100 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+        data.previewHtml is string && data.previewHtml.size() >= 20 && data.previewHtml.size() <= 300000 &&
+        data.isPrivateDomain is bool &&
+        (!('customDomain' in data) || (data.customDomain is string && data.customDomain.size() <= 120)) &&
+        (!('playPackageId' in data) || (data.playPackageId is string && data.playPackageId.size() <= 120)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentSettings(data) {
+      return data.keys().hasAll(['adminEmail', 'holderName', 'mvolaNumber', 'updatedAt']) &&
+        data.keys().hasOnly(['adminEmail', 'holderName', 'mvolaNumber', 'airtelNumber', 'orangeNumber', 'updatedAt']) &&
+        data.adminEmail == 'asaenligne1640@gmail.com' &&
+        data.holderName is string && data.holderName.size() >= 2 && data.holderName.size() <= 80 &&
+        data.mvolaNumber is string && data.mvolaNumber.size() >= 10 && data.mvolaNumber.size() <= 20 &&
+        (!('airtelNumber' in data) || (data.airtelNumber is string && data.airtelNumber.size() <= 20)) &&
+        (!('orangeNumber' in data) || (data.orangeNumber is string && data.orangeNumber.size() <= 20)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id',
+          'reference',
+          'buyerUid',
+          'buyerName',
+          'planId',
+          'planName',
+          'creditsToAdd',
+          'method',
+          'methodLabel',
+          'senderPhone',
+          'merchantNumber',
+          'operatorRef',
+          'amountMGA',
+          'amountEUR',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'reference',
+          'buyerUid',
+          'buyerName',
+          'buyerEmail',
+          'planId',
+          'planName',
+          'creditsToAdd',
+          'method',
+          'methodLabel',
+          'senderPhone',
+          'merchantNumber',
+          'operatorRef',
+          'amountMGA',
+          'amountEUR',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id == requestId &&
+        data.reference is string && data.reference.size() >= 6 && data.reference.size() <= 40 &&
+        data.buyerUid is string && data.buyerUid.size() >= 1 && data.buyerUid.size() <= 128 &&
+        data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 80 &&
+        (!('buyerEmail' in data) || isValidEmail(data.buyerEmail)) &&
+        data.planId in ['discovery', 'starter', 'pro', 'studio'] &&
+        data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 40 &&
+        data.creditsToAdd is int && data.creditsToAdd >= 10 && data.creditsToAdd <= 10000 &&
+        data.method in ['mvola', 'airtel_money', 'orange_money'] &&
+        data.methodLabel is string && data.methodLabel.size() >= 4 && data.methodLabel.size() <= 40 &&
+        data.senderPhone is string && data.senderPhone.size() >= 10 && data.senderPhone.size() <= 24 &&
+        data.merchantNumber is string && data.merchantNumber.size() >= 10 && data.merchantNumber.size() <= 24 &&
+        data.operatorRef is string && data.operatorRef.size() >= 4 && data.operatorRef.size() <= 64 &&
+        data.amountMGA is int && data.amountMGA >= 1000 && data.amountMGA <= 10000000 &&
+        data.amountEUR is number && data.amountEUR >= 1 && data.amountEUR <= 2000 &&
+        data.status in ['en_attente', 'valide', 'refuse'] &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRevenue(data) {
+      return data.keys().hasAll(['adminEmail', 'method', 'destination', 'holderName', 'updatedAt']) &&
+        data.keys().hasOnly(['adminEmail', 'method', 'destination', 'holderName', 'updatedAt']) &&
+        data.adminEmail == 'asaenligne1640@gmail.com' &&
+        data.method is string && data.method.size() >= 2 && data.method.size() <= 32 &&
+        data.destination is string && data.destination.size() >= 4 && data.destination.size() <= 120 &&
+        data.holderName is string && data.holderName.size() >= 2 && data.holderName.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        request.resource.data.planId == 'free' &&
+        request.resource.data.planName == 'Gratuit' &&
+        request.resource.data.credits == 25 &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(request.resource.data, userId) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time && (
+          (
+            isVerified() &&
+            isOwner(userId) &&
+            request.resource.data.planId == resource.data.planId &&
+            request.resource.data.planName == resource.data.planName &&
+            (
+              request.resource.data.credits == resource.data.credits ||
+              (request.resource.data.credits == resource.data.credits - 1 && resource.data.credits >= 1)
+            ) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'displayName',
+              'username',
+              'credits',
+              'freeDiscussionsUsed',
+              'freeWindowStartedAtMs',
+              'preferredLanguage',
+              'updatedAt'
+            ])
+          ) || (
+            isAdmin() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'planId',
+              'planName',
+              'credits',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get, list: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          isValidUserPrivate(request.resource.data, userId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          isValidUserPrivate(request.resource.data, userId) &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'email',
+            'phone',
+            'phoneAccessAccepted',
+            'mvolaConsentAccepted',
+            'consentAcceptedAtMs',
+            'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /conversations/{threadId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(threadId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(threadId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidConversationThread(request.resource.data, userId, threadId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(threadId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidConversationThread(request.resource.data, userId, threadId) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title',
+            'persona',
+            'language',
+            'messages',
+            'updatedAtMs',
+            'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(threadId);
+      }
+
+      match /appProjects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidAppProject(request.resource.data, userId, projectId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidAppProject(request.resource.data, userId, projectId) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'appName',
+            'description',
+            'prompt',
+            'framework',
+            'files',
+            'previewHtml',
+            'updatedAtMs',
+            'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+
+      match /videoProjects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidVideoProject(request.resource.data, userId, projectId) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+        allow update: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidVideoProject(request.resource.data, userId, projectId) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title',
+            'prompt',
+            'style',
+            'aspectRatio',
+            'totalDurationSec',
+            'scenes',
+            'updatedAtMs',
+            'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+    }
+
+    match /subscriptionOffers/{offerId} {
+      allow get: if isValidId(offerId);
+      allow list: if resource.data.priceMGA >= 0;
+      allow create, update: if isAdmin() &&
+        isValidId(offerId) &&
+        isValidSubscriptionOffer(request.resource.data, offerId) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publishedSites/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerified() &&
+        isValidSlug(slug) &&
+        isValidPublishedSite(request.resource.data, slug) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidSlug(slug) &&
+        resource.data.ownerUid == request.auth.uid &&
+        isValidPublishedSite(request.resource.data, slug) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.slug == resource.data.slug &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'appName',
+          'description',
+          'previewHtml',
+          'customDomain',
+          'isPrivateDomain',
+          'playPackageId',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidSlug(slug) && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /paymentSettings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidPaymentSettings(request.resource.data) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /paymentRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAuthenticated() && (resource.data.buyerUid == request.auth.uid || isAdmin());
+      allow list: if isAuthenticated() && (resource.data.buyerUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(requestId) &&
+        isValidPaymentRequest(request.resource.data, requestId) &&
+        request.resource.data.buyerUid == request.auth.uid &&
+        request.resource.data.status == 'en_attente' &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(requestId) &&
+        isValidPaymentRequest(request.resource.data, requestId) &&
+        resource.data.status == 'en_attente' &&
+        request.resource.data.status in ['valide', 'refuse'] &&
+        request.resource.data.buyerUid == resource.data.buyerUid &&
+        request.resource.data.amountMGA == resource.data.amountMGA &&
+        request.resource.data.planId == resource.data.planId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'adminNote',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /adminRevenues/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidAdminRevenue(request.resource.data) &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if isAuthenticated() && isValidId(docId);
+      allow list, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

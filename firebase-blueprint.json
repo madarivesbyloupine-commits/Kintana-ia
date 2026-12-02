@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe workspace profile for a registered Kintana AI user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string", "description": "Identifiant ou domaine (ex: papi.mg, ehdhd)" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "planId": { "type": "string", "enum": ["free", "discovery", "starter", "pro", "studio"] },
+        "planName": { "type": "string" },
+        "credits": { "type": "integer" },
+        "freeDiscussionsUsed": { "type": "integer" },
+        "freeWindowStartedAtMs": { "type": "integer" },
+        "preferredLanguage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "username", "role", "planId", "planName", "credits", "createdAt", "updatedAt"]
+    },
+    "UserPrivateAccount": {
+      "title": "UserPrivateAccount",
+      "description": "Isolated PII record for registered user email and optional phone number",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "phoneAccessAccepted": { "type": "boolean" },
+        "mvolaConsentAccepted": { "type": "boolean" },
+        "consentAcceptedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "email", "createdAt", "updatedAt"]
+    },
+    "ConversationThread": {
+      "title": "ConversationThread",
+      "description": "Persisted user chat conversation history thread",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "title": { "type": "string" },
+        "persona": { "type": "string", "enum": ["chatgpt", "claude", "grok"] },
+        "language": { "type": "string" },
+        "messages": { "type": "array" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "title", "persona", "language", "messages", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "AppProject": {
+      "title": "AppProject",
+      "description": "Persisted generated web application or website project owned by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "appName": { "type": "string" },
+        "description": { "type": "string" },
+        "prompt": { "type": "string" },
+        "framework": { "type": "string", "enum": ["html-tailwind", "react-cdn"] },
+        "files": { "type": "array" },
+        "previewHtml": { "type": "string" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "appName", "description", "prompt", "framework", "files", "previewHtml", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "Persisted motion canvas storyboard project owned by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "style": { "type": "string", "enum": ["cinematique", "anime", "minimaliste", "documentaire"] },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16"] },
+        "totalDurationSec": { "type": "number" },
+        "scenes": { "type": "array" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "title", "prompt", "style", "aspectRatio", "totalDurationSec", "scenes", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "SubscriptionOffer": {
+      "title": "SubscriptionOffer",
+      "description": "Subscription plan pricing and credits catalog configurable by admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["discovery", "starter", "pro", "studio"] },
+        "name": { "type": "string" },
+        "audience": { "type": "string" },
+        "priceMGA": { "type": "integer" },
+        "priceEUR": { "type": "number" },
+        "creditsPerMonth": { "type": "integer" },
+        "features": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "audience", "priceMGA", "priceEUR", "creditsPerMonth", "features", "updatedAt"]
+    },
+    "PublishedSite": {
+      "title": "PublishedSite",
+      "description": "Site or app deployed to a .kintana subdomain or custom private domain",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "kintanaDomain": { "type": "string" },
+        "customDomain": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "appName": { "type": "string" },
+        "description": { "type": "string" },
+        "previewHtml": { "type": "string" },
+        "isPrivateDomain": { "type": "boolean" },
+        "playPackageId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "kintanaDomain", "ownerUid", "appName", "previewHtml", "isPrivateDomain", "createdAt", "updatedAt"]
+    },
+    "PaymentSettings": {
+      "title": "PaymentSettings",
+      "description": "Official Mobile Money receiving numbers configured by admin for Premium upgrades",
+      "type": "object",
+      "properties": {
+        "adminEmail": { "type": "string", "format": "email" },
+        "holderName": { "type": "string" },
+        "mvolaNumber": { "type": "string" },
+        "airtelNumber": { "type": "string" },
+        "orangeNumber": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminEmail", "holderName", "mvolaNumber", "updatedAt"]
+    },
+    "MobileMoneyPaymentRequest": {
+      "title": "MobileMoneyPaymentRequest",
+      "description": "Real Mobile Money payment submission (MVola, Airtel Money, Orange Money) pending or verified by admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "reference": { "type": "string" },
+        "buyerUid": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "buyerEmail": { "type": "string", "format": "email" },
+        "planId": { "type": "string", "enum": ["discovery", "starter", "pro", "studio"] },
+        "planName": { "type": "string" },
+        "creditsToAdd": { "type": "integer" },
+        "method": { "type": "string", "enum": ["mvola", "airtel_money", "orange_money"] },
+        "methodLabel": { "type": "string" },
+        "senderPhone": { "type": "string" },
+        "merchantNumber": { "type": "string" },
+        "operatorRef": { "type": "string" },
+        "amountMGA": { "type": "integer" },
+        "amountEUR": { "type": "number" },
+        "status": { "type": "string", "enum": ["en_attente", "valide", "refuse"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reference", "buyerUid", "buyerName", "planId", "planName", "creditsToAdd", "method", "methodLabel", "senderPhone", "merchantNumber", "operatorRef", "amountMGA", "amountEUR", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRevenueRecord": {
+      "title": "AdminRevenueRecord",
+      "description": "Admin-only payout configuration and revenue withdrawal records",
+      "type": "object",
+      "properties": {
+        "adminEmail": { "type": "string", "format": "email" },
+        "method": { "type": "string" },
+        "destination": { "type": "string" },
+        "holderName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminEmail", "method", "destination", "holderName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile (owner updates exclude plan/credits increases/role; only verified admin lists users & upgrades plan/credits)"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateAccount" },
+      "description": "Private PII subcollection (email, phone) strictly readable and writable by owner"
+    },
+    "/users/{userId}/conversations/{threadId}": {
+      "schema": { "$ref": "#/entities/ConversationThread" },
+      "description": "Persisted user conversation threads strictly readable and writable by owner"
+    },
+    "/users/{userId}/appProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/AppProject" },
+      "description": "Persisted generated web applications strictly readable and writable by owner"
+    },
+    "/users/{userId}/videoProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "Persisted motion canvas video storyboards strictly readable and writable by owner"
+    },
+    "/subscriptionOffers/{offerId}": {
+      "schema": { "$ref": "#/entities/SubscriptionOffer" },
+      "description": "Publicly readable subscription plan offers editable strictly by verified admin"
+    },
+    "/publishedSites/{slug}": {
+      "schema": { "$ref": "#/entities/PublishedSite" },
+      "description": "Published .kintana sites readable by slug, writable only by verified owner"
+    },
+    "/paymentSettings/{docId}": {
+      "schema": { "$ref": "#/entities/PaymentSettings" },
+      "description": "Official merchant Mobile Money numbers readable by buyers, writable only by verified admin"
+    },
+    "/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/MobileMoneyPaymentRequest" },
+      "description": "Mobile Money upgrade payment proofs created by buyer, readable by buyer or admin, validated/rejected only by admin"
+    },
+    "/adminRevenues/{docId}": {
+      "schema": { "$ref": "#/entities/AdminRevenueRecord" },
+      "description": "Admin-only revenue and payout settings restricted to asaenligne1640@gmail.com"
+    }
+  }
+}
